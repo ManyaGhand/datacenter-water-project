@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AquaScope | Water Quality Analysis</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">A</span>
+        <div><b>AquaScope</b><small>WATER QUALITY STUDY</small></div>
+      </div>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-link active" data-page="overview">
+          <span>⌂</span> Overview
+        </button>
+        <button class="nav-link" data-page="readings">
+          <span>▤</span> Water readings
+        </button>
+        <button class="nav-link" data-page="analysis">
+          <span>▥</span> Charts & analysis
+        </button>
+        <button class="nav-link" data-page="statistics">
+          <span>∑</span> Statistics
+        </button>
+        <button class="nav-link" data-page="logs">
+          <span>◷</span> Activity logs
+        </button>
+        <button class="nav-link" data-page="findings">
+          <span>✓</span> Findings & notes
+        </button>
+      </nav>
+      <div class="side-bottom">
+        <div class="side-dot"></div>
+        <div>
+          <b>Project workspace</b><small>Data center & surface water</small>
+        </div>
+      </div>
+    </aside>
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">ENVIRONMENTAL DATA PROJECT</div>
+          <div class="top-title">
+            Data Center Proximity and Surface Water Quality
+          </div>
+        </div>
+        <label class="upload"
+          >↑ &nbsp; Upload dataset<input
+            id="file"
+            type="file"
+            accept=".xlsx,.xls,.csv"
+        /></label>
+      </header>
+      <main>
+        <div class="page active" id="page-overview">
+          <div class="page-heading">
+            <div>
+              <h1>Overview</h1>
+              <p>A quick snapshot of your water quality dataset.</p>
+            </div>
+            <span class="status" id="status">No dataset uploaded</span>
+          </div>
+          <div class="cards">
+            <article>
+              <span>Total readings</span><strong id="total">—</strong>
+            </article>
+            <article>
+              <span>Stations covered</span><strong id="stations">—</strong>
+            </article>
+            <article>
+              <span>Average dissolved oxygen</span><strong id="avgdo">—</strong
+              ><small id="avgdoNote">mg/L</small>
+            </article>
+            <article>
+              <span>DO below 5 mg/L</span><strong id="below">—</strong>
+            </article>
+          </div>
+          <div class="panel filters">
+            <div>
+              <b>Filter your data</b>
+              <p class="muted">Choose a region or distance band.</p>
+            </div>
+            <label
+              >Region<select id="region">
+                <option value="all">All regions</option>
+              </select></label
+            ><label
+              >Distance band<select id="band">
+                <option value="all">All bands</option>
+                <option value="1">0–5 km</option>
+                <option value="2">5–10 km</option>
+                <option value="3">10–25 km</option>
+                <option value="4">25–50 km</option>
+              </select></label
+            ><button id="reset">Reset filters</button>
+          </div>
+        </div>
+        <div class="page" id="page-readings">
+          <div class="page-heading">
+            <div>
+              <h1>Water readings</h1>
+              <p>Browse station-level water quality observations.</p>
+            </div>
+            <span id="shown" class="count">0 rows</span>
+          </div>
+          <div class="panel table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Station</th>
+                  <th>Region</th>
+                  <th>Date</th>
+                  <th>pH</th>
+                  <th>DO</th>
+                  <th>TDS</th>
+                  <th>Ammonia</th>
+                  <th>Distance</th>
+                  <th>Band</th>
+                </tr>
+              </thead>
+              <tbody id="rows">
+                <tr>
+                  <td colspan="9" class="empty">
+                    Upload your project Excel file to display readings.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-foot">
+            Showing up to 250 matching rows. A dash means the value was not
+            measured. Use the filters on the Overview page.
+          </p>
+        </div>
+        <div class="page" id="page-analysis">
+          <div class="page-heading">
+            <div>
+              <h1>Charts & analysis</h1>
+              <p>Explore patterns across distance bands, regions and time.</p>
+            </div>
+          </div>
+          <div class="chart-grid">
+            <article class="panel">
+              <h3>Average DO by distance band</h3>
+              <canvas id="doChart"></canvas>
+            </article>
+            <article class="panel">
+              <h3>Average DO by region</h3>
+              <canvas id="regionChart"></canvas>
+            </article>
+            <article class="panel">
+              <h3>pH distribution</h3>
+              <canvas id="phChart"></canvas>
+            </article>
+            <article class="panel">
+              <h3>DO by month</h3>
+              <canvas id="monthChart"></canvas>
+            </article>
+          </div>
+        </div>
+        <div class="page" id="page-statistics">
+          <div class="page-heading">
+            <div>
+              <h1>Statistical analysis</h1>
+              <p>
+                Near and far monitoring stations compared, with the same tests
+                as the notebook.
+              </p>
+            </div>
+          </div>
+          <div class="panel">
+            <p class="muted">
+              Near stations are within 10 km of a data center. Far stations are
+              25–50 km away. Each station counts once, using its average
+              reading, so stations with many samples do not count extra.
+            </p>
+            <div class="stats-grid">
+              <div><span>Near stations with DO</span><b id="nearN">—</b></div>
+              <div><span>Far stations with DO</span><b id="farN">—</b></div>
+              <div><span>Missing DO readings</span><b id="missing">—</b></div>
+              <div><span>Near median DO (mg/L)</span><b id="nearDO">—</b></div>
+              <div><span>Far median DO (mg/L)</span><b id="farDO">—</b></div>
+              <div>
+                <span>Near stations below 5 mg/L</span><b id="nearLow">—</b>
+              </div>
+              <div><span>DO: Mann–Whitney p-value</span><b id="mwp">—</b></div>
+              <div><span>DO: Spearman correlation</span><b id="rho">—</b></div>
+              <div><span>DO change per extra km</span><b id="slope">—</b></div>
+              <div><span>Near median pH</span><b id="phNear">—</b></div>
+              <div><span>Far median pH</span><b id="phFar">—</b></div>
+              <div><span>pH: Mann–Whitney p-value</span><b id="phP">—</b></div>
+            </div>
+            <p class="note">
+              Tests are run only when each group has at least 5 stations. The
+              machine-learning results (Linear Regression and Random Forest) are
+              in the notebook.
+            </p>
+          </div>
+          <div class="panel">
+            <h3>Water quality by distance band</h3>
+            <div class="mini-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Distance band</th>
+                    <th>Stations</th>
+                    <th>With DO</th>
+                    <th>Readings</th>
+                    <th>DO readings</th>
+                    <th>Mean pH</th>
+                    <th>Mean DO</th>
+                    <th>DO ≥ 5 mg/L</th>
+                  </tr>
+                </thead>
+                <tbody id="bandBody">
+                  <tr>
+                    <td colspan="8" class="empty">
+                      Upload your project Excel file to see this table.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Water quality by region</h3>
+            <div class="mini-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Region</th>
+                    <th>Stations</th>
+                    <th>With DO</th>
+                    <th>Readings</th>
+                    <th>DO readings</th>
+                    <th>Mean pH</th>
+                    <th>Mean DO</th>
+                    <th>DO ≥ 5 mg/L</th>
+                  </tr>
+                </thead>
+                <tbody id="regionBody">
+                  <tr>
+                    <td colspan="8" class="empty">
+                      Upload your project Excel file to see this table.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="page" id="page-logs">
+          <div class="page-heading">
+            <div>
+              <h1>Activity logs</h1>
+              <p>
+                A simple history of uploads, filters and dashboard activity.
+              </p>
+            </div>
+            <button id="clearLogs" class="secondary">Clear logs</button>
+          </div>
+          <div class="panel">
+            <ul id="logList" class="logs">
+              <li>
+                <time>Ready</time>Dashboard opened. Waiting for dataset upload.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="page" id="page-findings">
+          <div class="page-heading">
+            <div>
+              <h1>Findings & project notes</h1>
+              <p>Study scope, reference values and interpretation notes.</p>
+            </div>
+          </div>
+          <div class="panel findings">
+            <p>
+              <b>Study coverage:</b> CPCB monitoring stations within 50 km of a
+              data-center site in Mumbai, Delhi-NCR, Chennai, Hyderabad and Pune
+              (2021). Bengaluru has one station in range (5 readings) and no DO
+              values.
+            </p>
+            <p>
+              <b>Reference values used:</b> pH 6.5–8.5 and dissolved oxygen
+              minimum 5 mg/L.
+            </p>
+            <p>
+              <b>Distance groups:</b> 0–5 km, 5–10 km, 10–25 km and 25–50 km.
+              Distances are straight-line, and data-center coordinates are
+              locality-level (about ±1–3 km).
+            </p>
+            <p>
+              <b>Parameters:</b> pH and dissolved oxygen are the core indicators
+              because they are measured most consistently. Ammonia is
+              exploratory (about 27% of study readings), and TDS (about 7%) and
+              the other parameters are too sparse to test. Heavy metals were
+              left out.
+            </p>
+            <p id="coverage">
+              Upload the dataset to see how complete the data is.
+            </p>
+            <p>
+              <b>Scope and future improvements:</b> This study uses 2021 data
+              for pH and DO, which gives a consistent base for comparison.
+              Hyderabad supplies about half of the study readings, and the 25–50
+              km group is small, so regional results are best read as patterns.
+              Many other factors affect river DO, such as sewage load,
+              temperature and flow. Future work can add more years, other
+              parameters such as TDS and ammonia, data-center water-use records,
+              and stations outside the study regions as a control group.
+            </p>
+            <p>
+              <b>Interpretation:</b> The project investigates association
+              between data-center distance and water quality. Association alone
+              does not prove that data centers caused the differences.
+            </p>
+            <div id="conclusion" class="conclusion">
+              Upload the dataset to calculate the dashboard summary.
+            </div>
+          </div>
+        </div>
+        <footer>AquaScope · Water Quality Analysis Project</footer>
+      </main>
+    </div>
+    <div id="toast" class="toast"></div>
+    <script src="app.js"></script>
+  </body>
+</html>
